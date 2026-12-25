@@ -484,6 +484,7 @@ class TrafficEnv:
             "phase_cap":                  30,
             "emergency_lane":             None,
             "emergency_tick_started":     None,
+            "emergency_failed":           False,  # set when a response window expires; ends the episode
             "pedestrian_requests":        [],
             "pedestrian_active":          False,
             "pedestrian_ticks_remaining": 0,
@@ -882,6 +883,7 @@ class TrafficEnv:
             elapsed = tick - s["emergency_tick_started"]
             if elapsed > 45:
                 emergency_r = -2.0
+                s["emergency_failed"]       = True   # read by _check_done()
                 s["emergency_lane"]         = None
                 s["emergency_tick_started"] = None
             elif s["current_green"] == s["emergency_lane"]:
@@ -939,11 +941,9 @@ class TrafficEnv:
         s = self._state
         if s["tick"] >= self.episode_length:
             return True
-        if s["emergency_lane"] is not None:
-            elapsed = s["tick"] - s["emergency_tick_started"]
-            if elapsed > 45:
-                return True
-        return False
+        # _compute_reward() runs first and clears emergency_lane on expiry,
+        # so check the flag it leaves behind rather than the lane itself.
+        return s["emergency_failed"]
 
     # ── observation ───────────────────────────────────────
 
